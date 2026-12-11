@@ -1,6 +1,8 @@
 # Table of contents
 
 * [FreeBSD 架构手册](README.md)
+* [编辑日志](bian-ji-ri-zhi.md)
+* [译者说明](yi-zhe-shuo-ming.md)
 
 ***
 
