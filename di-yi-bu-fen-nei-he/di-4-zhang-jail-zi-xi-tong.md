@@ -76,7 +76,7 @@ if (execv(argv[3], argv + 3) != 0)
 
 ### 4.1.2. 内核空间
 
-现在我们来看文件 **/usr/src/sys/kern/kern_jail.c**。jail(2) 系统调用、相应的 sysctl 以及网络函数都定义在这个文件中。
+现在我们来看文件 **/usr/src/sys/kern/kern_jail.c**。[jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用、相应的 sysctl 以及网络函数都定义在这个文件中。
 
 #### 4.1.2.1. Sysctl
 
@@ -124,7 +124,7 @@ SYSCTL_INT(_security_jail, OID_AUTO, mount_allowed, CTLFLAG_RW,
 
 #### 4.1.2.2. [jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用
 
-与所有系统调用一样，jail(2) 系统调用接受两个参数：`struct thread *td` 和 `struct jail_args *uap`。`td` 是指向描述调用线程的 `thread` 结构的指针。在此上下文中，`uap` 是指向一个结构的指针，该结构中包含指向用户态 **jail.c** 所传递的 `jail` 结构的指针。我在前面描述用户态程序时，你已看到 jail(2) 系统调用接收一个 `jail` 结构作为其参数。
+与所有系统调用一样，[jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用接受两个参数：`struct thread *td` 和 `struct jail_args *uap`。`td` 是指向描述调用线程的 `thread` 结构的指针。在此上下文中，`uap` 是指向一个结构的指针，该结构中包含指向用户态 **jail.c** 所传递的 `jail` 结构的指针。我在前面描述用户态程序时，你已看到 [jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用接收一个 `jail` 结构作为其参数。
 
 ```c
 /usr/src/sys/kern/kern_jail.c:
@@ -164,7 +164,7 @@ struct prison {
 };
 ```
 
-随后，jail(2) 系统调用为 `prison` 结构分配内存，并在 `jail` 和 `prison` 结构之间复制数据。
+随后，[jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用为 `prison` 结构分配内存，并在 `jail` 和 `prison` 结构之间复制数据。
 
 ```c
 /usr/src/sys/kern/kern_jail.c:
@@ -193,7 +193,7 @@ int
 jail_attach(struct thread *td, struct jail_attach_args *uap)
 ```
 
-该系统调用所做的更改可以把受 jail 限制的进程与未受限制的进程区分开来。为了理解 jail_attach(2) 为我们做了什么，需要一些背景信息。
+该系统调用所做的更改可以把受 jail 限制的进程与未受限制的进程区分开来。为了理解 [jail_attach(2)](https://man.freebsd.org/cgi/man.cgi?query=jail_attach&sektion=2&format=html) 为我们做了什么，需要一些背景信息。
 
 在 FreeBSD 上，每个内核可见的线程都由其 `thread` 结构标识，而进程则由其 `proc` 结构描述。你可以在 **/usr/include/sys/proc.h** 中找到 `thread` 和 `proc` 结构的定义。例如，如前所述，任何系统调用中的 `td` 参数实际上是指向调用线程的 `thread` 结构的指针。`td` 指向的 `thread` 结构中的 `td_proc` 成员是指向 `proc` 结构的指针，该 `proc` 结构表示包含 `td` 所代表线程的进程。`proc` 结构包含描述所有者身份（`p_ucred`）、进程资源限制（`p_limit`）等信息的成员。在 `proc` 结构的 `p_ucred` 成员所指向的 `ucred` 结构中，有一个指向 `prison` 结构的指针（`cr_prison`）。
 
@@ -217,7 +217,7 @@ struct ucred {
 };
 ```
 
-在 **kern_jail.c** 中，`jail()` 函数随后以给定的 `jid` 调用 `jail_attach()`。而 `jail_attach()` 调用 `change_root()` 函数来更改调用进程的根目录。随后，`jail_attach()` 创建一个新的 `ucred` 结构，并在成功把 `prison` 结构附加到 `ucred` 结构之后，把新创建的 `ucred` 结构附加到调用进程。从那时起，调用进程就被识别为受 jail 限制。当内核例程 `jailed()` 以新创建的 `ucred` 结构为参数被调用时，它返回 1，表示该凭据与某个 jail 相关联。jail 内派生的所有进程的公共祖先进程，就是运行 [jail(8)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=8&format=html) 的进程，因为它调用了 jail(2) 系统调用。当程序通过 [execve(2)](https://man.freebsd.org/cgi/man.cgi?query=execve&sektion=2&format=html) 执行时，它继承父进程 `ucred` 结构中的 jail 属性，因此它拥有受 jail 限制的 `ucred` 结构。
+在 **kern_jail.c** 中，`jail()` 函数随后以给定的 `jid` 调用 `jail_attach()`。而 `jail_attach()` 调用 `change_root()` 函数来更改调用进程的根目录。随后，`jail_attach()` 创建一个新的 `ucred` 结构，并在成功把 `prison` 结构附加到 `ucred` 结构之后，把新创建的 `ucred` 结构附加到调用进程。从那时起，调用进程就被识别为受 jail 限制。当内核例程 `jailed()` 以新创建的 `ucred` 结构为参数被调用时，它返回 1，表示该凭据与某个 jail 相关联。jail 内派生的所有进程的公共祖先进程，就是运行 [jail(8)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=8&format=html) 的进程，因为它调用了 [jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用。当程序通过 [execve(2)](https://man.freebsd.org/cgi/man.cgi?query=execve&sektion=2&format=html) 执行时，它继承父进程 `ucred` 结构中的 jail 属性，因此它拥有受 jail 限制的 `ucred` 结构。
 
 ```c
 /usr/src/sys/kern/kern_jail.c

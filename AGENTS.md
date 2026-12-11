@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 英文原版来源为 `en/` 目录下的 **AsciiDoc（`.adoc`）文件**，从上游仓库 https://github.com/freebsd/freebsd-doc 的 `documentation/content/en/books/arch-handbook/` 路径同步而来。
 
-当前翻译基准上游 commit：`c9d98c0134864d8bc69006b92d34a3b22c940870`
+当前翻译基准上游 commit：`77fe336049ad7d15ba6bc48d1f43533d04da373d`
 
 ### ADOC 文件结构（唯一权威源）
 

@@ -7,3 +7,7 @@
 FreeBSD Architecture Handbook，项目原文：<https://docs.freebsd.org/en/books/arch-handbook>
 
 FreeBSD 中文社区（CFC）译制。本项目遵循 [BSD 2-Clause 许可证](LICENSE)。
+
+最后同步上游：`77fe336049ad7d15ba6bc48d1f43533d04da373d`
+
+术语与翻译约定见[译者说明](yi-zhe-shuo-ming.md)，变更记录见[编辑日志](bian-ji-ri-zhi.md)。
