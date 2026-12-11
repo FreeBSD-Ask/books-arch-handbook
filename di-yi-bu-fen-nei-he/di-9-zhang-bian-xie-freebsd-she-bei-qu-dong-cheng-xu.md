@@ -2,28 +2,28 @@
 
 ## 9.1. 介绍
 
-本章简要介绍了如何为 FreeBSD 编写设备驱动程序。在这个上下文中，“设备”通常指的是与硬件相关的系统组件，例如磁盘、打印机或带有键盘的图形显示器。设备驱动程序是操作系统中控制特定设备的软件组件。还有所谓的伪设备，设备驱动程序通过软件模拟设备的行为，而没有任何特定的底层硬件。设备驱动程序可以静态地编译进系统，或者通过动态内核链接器设施 `kld` 按需加载。
+本章简要介绍如何为 FreeBSD 编写设备驱动程序。在此上下文中，“设备”一词主要用于指属于系统的硬件相关内容，例如磁盘、打印机或带键盘的图形显示器。设备驱动程序是操作系统中控制特定设备的软件组件。还有所谓的伪设备：设备驱动程序用软件模拟设备的行为，而不依赖任何特定的底层硬件。设备驱动程序可以静态编译进系统，也可以通过动态内核链接器设施 `kld` 按需加载。
 
-在类 UNIX® 操作系统中，大多数设备通过设备节点进行访问，这些节点有时也称为特殊文件。这些文件通常位于文件系统层次结构中的 **/dev** 目录下。
+在类 UNIX® 操作系统中，大多数设备通过设备节点访问，设备节点有时也称为特殊文件。这些文件通常位于文件系统层次结构中的 **/dev** 目录下。
 
 设备驱动程序大致可以分为两类：字符设备驱动程序和网络设备驱动程序。
 
 ## 9.2. 动态内核链接器设施 - KLD
 
-`kld` 接口允许系统管理员动态地为运行中的系统添加和移除功能。这使得设备驱动程序的编写者无需不断重启来测试更改，就能将新的更改加载到运行中的内核中。
+`kld` 接口允许系统管理员动态地为运行中的系统添加和移除功能。这使设备驱动程序编写者可以把新的更改加载到运行中的内核，而不必反复重启来测试更改。
 
-通过以下命令使用 `kld` 接口：
+`kld` 接口通过以下命令使用：
 
 * `kldload` - 加载新的内核模块
 * `kldunload` - 卸载内核模块
 * `kldstat` - 列出已加载的模块
 
-内核模块的框架布局
+内核模块的骨架布局
 
 ```c
 /*
- * KLD 框架
- * 灵感来源于 Andrew Reiter 的 Daemonnews 文章
+ * KLD 骨架
+ * 受 Andrew Reiter 的 Daemonnews 文章启发
  */
 
 #include <sys/types.h>
@@ -34,7 +34,7 @@
 #include <sys/kernel.h> /* 模块初始化中使用的类型 */
 
 /*
- * 处理 KLD 加载和卸载的加载处理函数。
+ * 处理 KLD 加载和卸载的加载处理程序。
  */
 
 static int
@@ -44,10 +44,10 @@ skel_loader(struct module *m, int what, void *arg)
 
 	switch (what) {
 	case MOD_LOAD:                /* kldload */
-		uprintf("Skeleton KLD 已加载。\n");
+		uprintf("Skeleton KLD loaded.\n");
 		break;
 	case MOD_UNLOAD:
-		uprintf("Skeleton KLD 已卸载。\n");
+		uprintf("Skeleton KLD unloaded.\n");
 		break;
 	default:
 		err = EOPNOTSUPP;
@@ -56,7 +56,7 @@ skel_loader(struct module *m, int what, void *arg)
 	return(err);
 }
 
-/* 向内核声明此模块 */
+/* 向内核其余部分声明此模块 */
 
 static moduledata_t skel_mod = {
 	"skel",
@@ -69,32 +69,32 @@ DECLARE_MODULE(skeleton, skel_mod, SI_SUB_KLD, SI_ORDER_ANY);
 
 ### 9.2.1. Makefile
 
-FreeBSD 提供了系统 Makefile 来简化编译内核模块。
+FreeBSD 提供了系统 Makefile 来简化内核模块的编译。
 
-```c
+```make
 SRCS=skeleton.c
 KMOD=skeleton
 
 .include <bsd.kmod.mk>
 ```
 
-使用此 Makefile 运行 `make` 将生成文件 **skeleton.ko**，可以通过以下命令将其加载到内核中：
+使用此 Makefile 运行 `make` 将创建文件 **skeleton.ko**，可以通过键入以下命令把它加载到内核中：
 
-```sh
+```bash
 # kldload -v ./skeleton.ko
 ```
 
 ## 9.3. 字符设备
 
-字符设备驱动程序是直接与用户进程交换数据的驱动程序。这是最常见的设备驱动程序类型，源代码树中有许多简单的示例。
+字符设备驱动程序直接与用户进程之间传输数据。这是最常见的设备驱动程序类型，源代码树中有大量简单的示例。
 
-这个简单的伪设备示例记住写入它的所有值，并在读取时将其回显出来。
+下面这个简单的伪设备示例会记住写入它的任何值，然后在读取时把它们回显出来。
 
-**FreeBSD 10.X - 12.X 的 Echo 伪设备驱动程序示例**
+**用于 FreeBSD 10.X - 12.X 的示例 echo 伪设备驱动程序**
 
 ```c
 /*
- * 简单的 Echo 伪设备 KLD
+ * 简单的 echo 伪设备 KLD
  *
  * Murray Stokely
  * Søren (Xride) Straarup
@@ -106,8 +106,8 @@ KMOD=skeleton
 #include <sys/param.h>  /* kernel.h 中使用的定义 */
 #include <sys/module.h>
 #include <sys/kernel.h> /* 模块初始化中使用的类型 */
-#include <sys/conf.h>   /* cdevsw 结构体 */
-#include <sys/uio.h>    /* uio 结构体 */
+#include <sys/conf.h>   /* cdevsw struct */
+#include <sys/uio.h>    /* uio struct */
 #include <sys/malloc.h>
 
 #define BUFFERSIZE 255
@@ -138,11 +138,11 @@ static struct cdev *echo_dev;
 static struct s_echo *echomsg;
 
 MALLOC_DECLARE(M_ECHOBUF);
-MALLOC_DEFINE(M_ECHOBUF, "echobuffer", "echo 模块的缓冲区");
+MALLOC_DEFINE(M_ECHOBUF, "echobuffer", "buffer for echo module");
 
 /*
- * 该函数由 kld[un]load(2) 系统调用调用，用于
- * 确定加载或卸载模块时需要执行的操作。
+ * 此函数由 kld[un]load(2) 系统调用调用，
+ * 用于确定模块加载或卸载时应采取什么操作。
  */
 static int
 echo_loader(struct module *m __unused, int what, void *arg __unused)
@@ -164,12 +164,12 @@ echo_loader(struct module *m __unused, int what, void *arg __unused)
 
 		echomsg = malloc(sizeof(*echomsg), M_ECHOBUF, M_WAITOK |
 		    M_ZERO);
-		printf("Echo 设备已加载。\n");
+		printf("Echo device loaded.\n");
 		break;
 	case MOD_UNLOAD:
 		destroy_dev(echo_dev);
 		free(echomsg, M_ECHOBUF);
-		printf("Echo 设备已卸载。\n");
+		printf("Echo device unloaded.\n");
 		break;
 	default:
 		error = EOPNOTSUPP;
@@ -184,7 +184,7 @@ echo_open(struct cdev *dev __unused, int oflags __unused, int devtype __unused,
 {
 	int error = 0;
 
-	uprintf("成功打开设备 \"echo\"。\n");
+	uprintf("Opened device \"echo\" successfully.\n");
 	return (error);
 }
 
@@ -193,14 +193,13 @@ echo_close(struct cdev *dev __unused, int fflag __unused, int devtype __unused,
     struct thread *td __unused)
 {
 
-	uprintf("关闭设备 \"echo\"。\n");
+	uprintf("Closing device \"echo\".\n");
 	return (0);
 }
 
 /*
- * 读取函数将通过 echo_write() 保存的 buf 传递回
- * 用户空间供访问。
- * uio(9)
+ * read 函数只是取出通过 echo_write() 保存的 buf，
+ * 并把它返回给用户态访问。uio(9)
  */
 static int
 echo_read(struct cdev *dev __unused, struct uio *uio, int ioflag __unused)
@@ -209,21 +208,22 @@ echo_read(struct cdev *dev __unused, struct uio *uio, int ioflag __unused)
 	int error;
 
 	/*
-	 * 读取操作的大小是多少？ 可能是用户请求的大小，
-	 * 或者是剩余数据的大小。 注意 'len' 不包括尾随的空字符。
+	 * 这次读取操作有多大？要么是用户想要的大小，
+	 * 要么是剩余数据的大小。注意 'len' 不包括
+	 * 末尾的空字符。
 	 */
 	amt = MIN(uio->uio_resid, uio->uio_offset >= echomsg->len + 1 ? 0 :
 	    echomsg->len + 1 - uio->uio_offset);
 
 	if ((error = uiomove(echomsg->msg, amt, uio)) != 0)
-		uprintf("uiomove 失败！\n");
+		uprintf("uiomove failed!\n");
 
 	return (error);
 }
 
 /*
- * echo_write 接受字符串并将其保存到
- * buf 中以供以后访问。
+ * echo_write 接受一个字符串，并把它保存到 buf 中，
+ * 供以后访问。
  */
 static int
 echo_write(struct cdev *dev __unused, struct uio *uio, int ioflag __unused)
@@ -232,7 +232,8 @@ echo_write(struct cdev *dev __unused, struct uio *uio, int ioflag __unused)
 	int error;
 
 	/*
-	 * 我们要么从头开始写入，要么是追加 -- 不允许随机访问。
+	 * 我们要么从头写，要么在追加 -- 不
+	 * 允许随机访问。
 	 */
 	if (uio->uio_offset != 0 && (uio->uio_offset != echomsg->len))
 		return (EINVAL);
@@ -241,45 +242,45 @@ echo_write(struct cdev *dev __unused, struct uio *uio, int ioflag __unused)
 	if (uio->uio_offset == 0)
 		echomsg->len = 0;
 
-	/* 将字符串从用户内存复制到内核内存 */
+	/* 把字符串从用户内存复制到内核内存 */
 	amt = MIN(uio->uio_resid, (BUFFERSIZE - echomsg->len));
 
 	error = uiomove(echomsg->msg + uio->uio_offset, amt, uio);
 
-	/* 现在我们需要添加空字符并记录长度 */
+	/* 现在需要加上空字符结尾并记录长度 */
 	echomsg->len = uio->uio_offset;
 	echomsg->msg[echomsg->len] = 0;
 
 	if (error != 0)
-		uprintf("写入失败：地址错误！\n");
+		uprintf("Write failed: bad address!\n");
 	return (error);
 }
 
 DEV_MODULE(echo, echo_loader, NULL);
 ```
 
-加载此驱动程序后，尝试执行：
+加载此驱动程序后，试试：
 
-```sh
+```bash
 # echo -n "Test Data" > /dev/echo
 # cat /dev/echo
-成功打开设备 "echo"。
+Opened device "echo" successfully.
 Test Data
-关闭设备 "echo"。
+Closing device "echo".
 ```
 
-真实硬件设备将在下一章中描述。
+真实硬件设备将在下一章介绍。
 
-## 9.4. 块设备（已废除）
+## 9.4. 块设备（已不复存在）
 
-其他 UNIX® 系统可能支持另一种磁盘设备，称为块设备。块设备是内核提供缓存的磁盘设备。这种缓存使得块设备几乎无法使用，或者至少是危险且不可靠的。缓存会重新排序写操作的顺序，剥夺了应用程序在任何时刻知道磁盘确切内容的能力。
+其他 UNIX® 系统可能支持第二种磁盘设备，称为块设备。块设备是内核对之提供缓存的磁盘设备。这种缓存使块设备几乎无法使用，或者至少危险地不可靠。缓存会重排写操作的顺序，使应用程序无法知道任一时刻磁盘的确切内容。
 
-这使得磁盘上数据结构（文件系统、数据库等）的可预测和可靠的崩溃恢复变得不可能。由于写操作可能被延迟，内核无法向应用程序报告哪个特定的写操作遇到了写入错误，这进一步加剧了一致性问题。
+这使磁盘上数据结构（文件系统、数据库等）的可预测且可靠的崩溃恢复成为不可能。由于写操作可能被延迟，内核无法向应用程序报告究竟是哪个写操作遇到了写入错误，这进一步加剧了一致性问题。
 
-因此，没有重要的应用程序依赖于块设备，事实上，几乎所有直接访问磁盘的应用程序都非常注意指定应始终使用字符（或“原始”）设备。由于每个磁盘（分区）别名为两个具有不同语义的设备的实现显著复杂了相关内核代码，FreeBSD 在磁盘 I/O 基础设施现代化过程中放弃了对缓存磁盘设备的支持。
+因此，没有严肃的应用程序依赖块设备；事实上，几乎所有直接访问磁盘的应用程序都煞费苦心地指明应始终使用字符（“原始”）设备。由于把每块磁盘（分区）别名到两个语义不同的设备的实现使相关内核代码大大复杂化，FreeBSD 在磁盘 I/O 基础设施现代化的过程中放弃了对缓存磁盘设备的支持。
 
 ## 9.5. 网络驱动程序
 
-网络设备的驱动程序不通过设备节点进行访问。它们的选择基于内核中的其他决策，且通常通过系统调用 `socket(2)` 来使用网络设备，而不是调用 `open()`。
+网络设备的驱动程序不使用设备节点来访问。它们的选择基于内核内部做出的其他决定，并且通常不调用 open()，而是通过系统调用 [socket(2)](https://man.freebsd.org/cgi/man.cgi?query=socket&sektion=2&format=html) 来使用网络设备。
 
-有关更多信息，请参见 `ifnet(9)` 以及环回设备的源代码。
+更多信息参见 [ifnet(9)](https://man.freebsd.org/cgi/man.cgi?query=ifnet&sektion=9&format=html)，以及回环设备的源代码。
