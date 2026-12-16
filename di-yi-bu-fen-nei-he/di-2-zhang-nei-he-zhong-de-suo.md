@@ -2,13 +2,13 @@
 
 *本章由 FreeBSD SMP 下一代项目维护。*
 
-本文档概述 FreeBSD 内核中使用的锁机制，以便在内核中实现有效的多处理。加锁可以通过几种方式实现。数据结构可以由互斥锁或 [lockmgr(9)](https://man.freebsd.org/cgi/man.cgi?query=lockmgr&sektion=9&format=html) 锁保护。少数变量则简单地通过始终使用原子操作访问来保护。
+本文档概述 FreeBSD 内核中使用的锁机制，以便在内核中实现有效的多处理。有几种方式可以实现加锁。数据结构可以由互斥锁或 [lockmgr(9)](https://man.freebsd.org/cgi/man.cgi?query=lockmgr&sektion=9&format=html) 锁保护。少数变量的保护方式很简单：访问它们时始终坚持使用原子操作。
 
 ## 2.1. 互斥锁
 
-互斥锁（mutex）就是一种用于保证互斥的锁。具体来说，同一时刻互斥锁只能由一个实体持有。如果另一个实体想获取已被持有的互斥锁，它必须等待该锁被释放。在 FreeBSD 内核中，互斥锁由进程持有。
+互斥锁（mutex）就是一种用于保证互斥的锁。具体来说，同一时刻互斥锁只能由一个实体持有。如果另一个实体想获取已被持有的互斥锁，它必须等待该锁释放。在 FreeBSD 内核中，互斥锁由进程持有。
 
-互斥锁可以递归获取，但它们的本意是短时间持有。具体来说，持有互斥锁时不得睡眠。如果你需要在睡眠期间一直持有锁，请使用 [lockmgr(9)](https://man.freebsd.org/cgi/man.cgi?query=lockmgr&sektion=9&format=html) 锁。
+互斥锁可以递归获取，但设计上只应短时间持有。具体来说，持有互斥锁时不得睡眠。如果你需要跨越睡眠持有锁，请使用 [lockmgr(9)](https://man.freebsd.org/cgi/man.cgi?query=lockmgr&sektion=9&format=html) 锁。
 
 每个互斥锁都有几个值得关注的属性：
 
@@ -22,7 +22,7 @@
 
 **类型**
 
-按 `MTX_*` 标志表示的互斥锁类型。每个标志的含义与 [mutex(9)](https://man.freebsd.org/cgi/man.cgi?query=mutex&sektion=9&format=html) 中记载的含义相关。
+按 `MTX_*` 标志表示的互斥锁类型。各标志的含义参见 [mutex(9)](https://man.freebsd.org/cgi/man.cgi?query=mutex&sektion=9&format=html) 中的说明。
 
 **`MTX_DEF`**
 
@@ -50,12 +50,12 @@
 | :---: | :---: | :---: | :---: | :---: |
 | `sched_lock` | "sched lock" | `MTX_SPIN` \| `MTX_RECURSE` | `_gmonparam`、`cnt.v_swtch`、`cp_time`、`curpriority`、`mtx`.`mtx_blocked`、`mtx`.`mtx_contested`、`proc`.`p_procq`、`proc`.`p_slpq`、`proc`.`p_sflag`、`proc`.`p_stat`、`proc`.`p_estcpu`、`proc`.`p_cpticks`、`proc`.`p_pctcpu`、`proc`.`p_wchan`、`proc`.`p_wmesg`、`proc`.`p_swtime`、`proc`.`p_slptime`、`proc`.`p_runtime`、`proc`.`p_uu`、`proc`.`p_su`、`proc`.`p_iu`、`proc`.`p_uticks`、`proc`.`p_sticks`、`proc`.`p_iticks`、`proc`.`p_oncpu`、`proc`.`p_lastcpu`、`proc`.`p_rqindex`、`proc`.`p_heldmtx`、`proc`.`p_blocked`、`proc`.`p_mtxname`、`proc`.`p_contested`、`proc`.`p_priority`、`proc`.`p_usrpri`、`proc`.`p_nativepri`、`proc`.`p_nice`、`proc`.`p_rtprio`、`pscnt`、`slpque`、`itqueuebits`、`itqueues`、`rtqueuebits`、`rtqueues`、`queuebits`、`queues`、`idqueuebits`、`idqueues`、`switchtime`、`switchticks` | `setrunqueue`、`remrunqueue`、`mi_switch`、`chooseproc`、`schedclock`、`resetpriority`、`updatepri`、`maybe_resched`、`cpu_switch`、`cpu_throw`、`need_resched`、`resched_wanted`、`clear_resched`、`aston`、`astoff`、`astpending`、`calcru`、`proc_compare` |
 | `vm86pcb_lock` | "vm86pcb lock" | `MTX_DEF` | `vm86pcb` | `vm86_bioscall` |
-| `Giant` | "Giant" | `MTX_DEF` \| `MTX_RECURSE` | 几乎所有东西 | 很多 |
+| `Giant` | "Giant" | `MTX_DEF` \| `MTX_RECURSE` | 几乎所有对象 | 很多 |
 | `callout_lock` | "callout lock" | `MTX_SPIN` \| `MTX_RECURSE` | `callfree`、`callwheel`、`nextsoftcheck`、`proc`.`p_itcallout`、`proc`.`p_slpcallout`、`softticks`、`ticks` | |
 
 ## 2.2. 共享独占锁
 
-这些锁提供基本的读写者类型功能，可由睡眠中的进程持有。目前它们由 [lockmgr(9)](https://man.freebsd.org/cgi/man.cgi?query=lockmgr&sektion=9&format=html) 支撑。
+这些锁提供基本的读写类型功能，可由睡眠中的进程持有。目前它们由 [lockmgr(9)](https://man.freebsd.org/cgi/man.cgi?query=lockmgr&sektion=9&format=html) 支撑。
 
 **共享独占锁列表**
 

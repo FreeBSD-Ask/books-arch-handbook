@@ -1,6 +1,6 @@
 # 第 4 章 jail 子系统
 
-在大多数 UNIX® 系统上，`root` 拥有无所不能的权力。这会助长不安全。如果攻击者取得了系统上的 `root`，所有功能就尽在其掌握之中。FreeBSD 中有一些 sysctl 用来稀释 `root` 的权力，以尽量减小攻击者造成的损害。具体来说，其中一个功能称为 `secure levels`（安全级别）。与此类似，另一个自 FreeBSD 4.0 起就存在的功能是名为 [jail(8)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=8&format=html) 的实用程序。Jail 对环境执行 chroot，并对在 jail 内派生的进程施加某些限制。例如，受 jail 限制的进程无法影响 jail 之外的进程，无法使用某些系统调用，也无法对宿主环境造成任何损害。
+在大多数 UNIX® 系统上，`root` 拥有无所不能的权力。这会削弱安全性。如果攻击者取得了系统上的 `root`，所有功能就尽在其掌握之中。FreeBSD 中有一些 sysctl 用来稀释 `root` 的权力，以尽量减小攻击者造成的损害。具体来说，其中一个功能称为 `secure levels`（安全级别）。与此类似，另一个自 FreeBSD 4.0 起就存在的功能是名为 [jail(8)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=8&format=html) 的实用程序。Jail 对环境执行 chroot，并对在 jail 内派生的进程施加某些限制。例如，受 jail 限制的进程无法影响 jail 之外的进程，无法使用某些系统调用，也无法对宿主环境造成任何损害。
 
 Jail 正在成为新的安全模型。人们在 jail 中运行 Apache、BIND 和 sendmail 等可能存在漏洞的服务器，这样即使攻击者在 jail 内取得 `root`，也只是一桩麻烦，而不会是一场灾难。本文主要关注 jail 的内部实现（源代码）。关于如何设置 jail，请参见[手册中的 jail 条目](https://docs.freebsd.org/en/books/handbook/jails/)。
 
@@ -29,7 +29,7 @@ struct jail {
 };
 ```
 
-如你所见，传给 [jail(8)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=8&format=html) 程序的每个参数都有一个对应条目，而且它们确实是在程序执行期间被设置的。
+如你所见，传给 [jail(8)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=8&format=html) 程序的每个参数都有一个对应条目，而且它们确实是在程序执行期间赋值的。
 
 ```c
 /usr/src/usr.sbin/jail/jail.c
@@ -72,7 +72,7 @@ if (execv(argv[3], argv + 3) != 0)
     err(1, "execv: %s", argv[3]);
 ```
 
-如你所见，程序调用了 `jail()` 函数，其参数是已经用传给程序的参数填充好的 `jail` 结构。最后，你指定的程序被执行。现在我将讨论 jail 在内核中是如何实现的。
+如你所见，程序调用了 `jail()` 函数，其参数是已用程序接收到的参数填充好的 `jail` 结构。最后，执行你指定的程序。现在我将讨论 jail 在内核中是如何实现的。
 
 ### 4.1.2. 内核空间
 
@@ -124,7 +124,7 @@ SYSCTL_INT(_security_jail, OID_AUTO, mount_allowed, CTLFLAG_RW,
 
 #### 4.1.2.2. [jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用
 
-与所有系统调用一样，[jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用接受两个参数：`struct thread *td` 和 `struct jail_args *uap`。`td` 是指向描述调用线程的 `thread` 结构的指针。在此上下文中，`uap` 是指向一个结构的指针，该结构中包含指向用户态 **jail.c** 所传递的 `jail` 结构的指针。我在前面描述用户态程序时，你已看到 [jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用接收一个 `jail` 结构作为其参数。
+与所有系统调用一样，[jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用接受两个参数：`struct thread *td` 和 `struct jail_args *uap`。`td` 是指向描述调用线程的 `thread` 结构的指针。在此上下文中，`uap` 是指向一个结构的指针，该结构中包含一个指针，指向用户态 **jail.c** 传递的 `jail` 结构。我在前面描述用户态程序时，你已看到 [jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用接收一个 `jail` 结构作为其参数。
 
 ```c
 /usr/src/sys/kern/kern_jail.c:
@@ -137,7 +137,7 @@ int
 jail(struct thread *td, struct jail_args *uap)
 ```
 
-因此，可以用 `uap->jail` 访问传给系统调用的 `jail` 结构。接下来，系统调用使用 [copyin(9)](https://man.freebsd.org/cgi/man.cgi?query=copyin&sektion=9&format=html) 函数把 `jail` 结构复制到内核空间。[copyin(9)](https://man.freebsd.org/cgi/man.cgi?query=copyin&sektion=9&format=html) 接受三个参数：要复制到内核空间的数据的地址 `uap->jail`，存储位置 `j`，以及存储区的大小。由 `uap->jail` 指向的 `jail` 结构被复制到内核空间，并存放在另一个 `jail` 结构 `j` 中。
+因此，可以用 `uap->jail` 访问传给系统调用的 `jail` 结构。接下来，系统调用使用 [copyin(9)](https://man.freebsd.org/cgi/man.cgi?query=copyin&sektion=9&format=html) 函数把 `jail` 结构复制到内核空间。[copyin(9)](https://man.freebsd.org/cgi/man.cgi?query=copyin&sektion=9&format=html) 接受三个参数：要复制到内核空间的数据地址 `uap->jail`，存储位置 `j`，以及存储区的大小。它把 `uap->jail` 指向的 `jail` 结构复制到内核空间，存放到另一个 `jail` 结构 `j` 中。
 
 ```c
 /usr/src/sys/kern/kern_jail.c:
@@ -195,7 +195,7 @@ jail_attach(struct thread *td, struct jail_attach_args *uap)
 
 该系统调用所做的更改可以把受 jail 限制的进程与未受限制的进程区分开来。为了理解 [jail_attach(2)](https://man.freebsd.org/cgi/man.cgi?query=jail_attach&sektion=2&format=html) 为我们做了什么，需要一些背景信息。
 
-在 FreeBSD 上，每个内核可见的线程都由其 `thread` 结构标识，而进程则由其 `proc` 结构描述。你可以在 **/usr/include/sys/proc.h** 中找到 `thread` 和 `proc` 结构的定义。例如，如前所述，任何系统调用中的 `td` 参数实际上是指向调用线程的 `thread` 结构的指针。`td` 指向的 `thread` 结构中的 `td_proc` 成员是指向 `proc` 结构的指针，该 `proc` 结构表示包含 `td` 所代表线程的进程。`proc` 结构包含描述所有者身份（`p_ucred`）、进程资源限制（`p_limit`）等信息的成员。在 `proc` 结构的 `p_ucred` 成员所指向的 `ucred` 结构中，有一个指向 `prison` 结构的指针（`cr_prison`）。
+在 FreeBSD 上，每个内核可见的线程都由其 `thread` 结构标识，而进程则由其 `proc` 结构描述。你可以在 **/usr/include/sys/proc.h** 中找到 `thread` 和 `proc` 结构的定义。例如，如前所述，任何系统调用中的 `td` 参数实际上是指向调用线程的 `thread` 结构的指针。`td` 指向的 `thread` 结构中的 `td_proc` 成员是指向 `proc` 结构的指针，该 `proc` 结构表示一个进程，其中包含 `td` 代表的线程。`proc` 结构包含描述所有者身份（`p_ucred`）、进程资源限制（`p_limit`）等信息的成员。在 `proc` 结构的 `p_ucred` 成员所指向的 `ucred` 结构中，有一个指向 `prison` 结构的指针（`cr_prison`）。
 
 ```c
 /usr/include/sys/proc.h:
@@ -217,7 +217,7 @@ struct ucred {
 };
 ```
 
-在 **kern_jail.c** 中，`jail()` 函数随后以给定的 `jid` 调用 `jail_attach()`。而 `jail_attach()` 调用 `change_root()` 函数来更改调用进程的根目录。随后，`jail_attach()` 创建一个新的 `ucred` 结构，并在成功把 `prison` 结构附加到 `ucred` 结构之后，把新创建的 `ucred` 结构附加到调用进程。从那时起，调用进程就被识别为受 jail 限制。当内核例程 `jailed()` 以新创建的 `ucred` 结构为参数被调用时，它返回 1，表示该凭据与某个 jail 相关联。jail 内派生的所有进程的公共祖先进程，就是运行 [jail(8)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=8&format=html) 的进程，因为它调用了 [jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用。当程序通过 [execve(2)](https://man.freebsd.org/cgi/man.cgi?query=execve&sektion=2&format=html) 执行时，它继承父进程 `ucred` 结构中的 jail 属性，因此它拥有受 jail 限制的 `ucred` 结构。
+在 **kern_jail.c** 中，`jail()` 函数随后以给定的 `jid` 调用 `jail_attach()`。而 `jail_attach()` 调用 `change_root()` 函数来更改调用进程的根目录。随后，`jail_attach()` 创建一个新的 `ucred` 结构，并在成功把 `prison` 结构附加到 `ucred` 结构之后，把新创建的 `ucred` 结构附加到调用进程。从那时起，调用进程就被识别为受 jail 限制。当内核以新创建的 `ucred` 结构为参数调用内核例程 `jailed()` 时，它返回 1，表示该凭据与某个 jail 相关联。jail 内派生的所有进程的共同祖先进程，就是运行 [jail(8)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=8&format=html) 的进程，因为它调用了 [jail(2)](https://man.freebsd.org/cgi/man.cgi?query=jail&sektion=2&format=html) 系统调用。当程序通过 [execve(2)](https://man.freebsd.org/cgi/man.cgi?query=execve&sektion=2&format=html) 执行时，它继承父进程 `ucred` 结构中的 jail 属性，因此它拥有受 jail 限制的 `ucred` 结构。
 
 ```c
 /usr/src/sys/kern/kern_jail.c
@@ -289,7 +289,7 @@ if (!jail_sysvipc_allowed && jailed(td->td_ucred))
     return (ENOSYS);
 ```
 
-信号量系统调用允许进程通过对一组信号量原子地执行一组操作来同步执行。基本上，信号量为进程锁定资源提供了另一种方式。然而，等待正在被使用的信号量的进程会睡眠，直到资源被释放。以下信号量系统调用在 jail 内被阻止：[semget(2)](https://man.freebsd.org/cgi/man.cgi?query=semget&sektion=2&format=html)、[semctl(2)](https://man.freebsd.org/cgi/man.cgi?query=semctl&sektion=2&format=html) 和 [semop(2)](https://man.freebsd.org/cgi/man.cgi?query=semop&sektion=2&format=html)。
+信号量系统调用允许进程通过对一组信号量原子地执行一组操作来同步执行。基本上，信号量为进程锁定资源提供了另一种方式。然而，进程等待一个正被使用的信号量时，会一直睡眠，直到资源被释放。以下信号量系统调用在 jail 内被阻止：[semget(2)](https://man.freebsd.org/cgi/man.cgi?query=semget&sektion=2&format=html)、[semctl(2)](https://man.freebsd.org/cgi/man.cgi?query=semctl&sektion=2&format=html) 和 [semop(2)](https://man.freebsd.org/cgi/man.cgi?query=semop&sektion=2&format=html)。
 
 **/usr/src/sys/kern/sysv_sem.c**：
 
@@ -331,7 +331,7 @@ socreate(int dom, struct socket **aso, int type, int proto,
 
 ### 4.2.3. 伯克利数据包过滤器
 
-伯克利数据包过滤器（BPF）以协议无关的方式提供对数据链路层的原始接口。如今，BPF 能否在 jail 环境中使用由 [devfs(8)](https://man.freebsd.org/cgi/man.cgi?query=devfs&sektion=8&format=html) 控制。
+伯克利数据包过滤器（BPF）以协议无关的方式提供对数据链路层的原始接口。如今，BPF 能否在 jail 环境中使用，由 [devfs(8)](https://man.freebsd.org/cgi/man.cgi?query=devfs&sektion=8&format=html) 决定。
 
 ### 4.2.4. 协议
 

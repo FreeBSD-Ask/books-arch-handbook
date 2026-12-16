@@ -86,7 +86,7 @@ KMOD=skeleton
 
 ## 9.3. 字符设备
 
-字符设备驱动程序直接与用户进程之间传输数据。这是最常见的设备驱动程序类型，源代码树中有大量简单的示例。
+字符设备驱动程序直接与用户进程交换数据。这是最常见的设备驱动程序类型，源代码树中有大量简单的示例。
 
 下面这个简单的伪设备示例会记住写入它的任何值，然后在读取时把它们回显出来。
 
@@ -281,6 +281,6 @@ Closing device "echo".
 
 ## 9.5. 网络驱动程序
 
-网络设备的驱动程序不使用设备节点来访问。它们的选择基于内核内部做出的其他决定，并且通常不调用 open()，而是通过系统调用 [socket(2)](https://man.freebsd.org/cgi/man.cgi?query=socket&sektion=2&format=html) 来使用网络设备。
+网络设备的驱动程序不通过设备节点来访问。它们的选用基于内核内部的其他决策，并且不使用 `open()`，通常通过系统调用 [socket(2)](https://man.freebsd.org/cgi/man.cgi?query=socket&sektion=2&format=html) 来使用网络设备。
 
 更多信息参见 [ifnet(9)](https://man.freebsd.org/cgi/man.cgi?query=ifnet&sektion=9&format=html)，以及回环设备的源代码。
