@@ -616,7 +616,7 @@ int mpo_externalize_cred_label(struct label *label, char *element_name,
 | 参数 | 说明 | 加锁 |
 | :---: | :---: | :---: |
 | `label` | 要外部化的标签 | |
-| `element_name` | 应被外部化的标签所属策略的名称 | |
+| `element_name` | 要外部化其标签的策略名称 | |
 | `sb` | 用于填充标签文本表示的字符串缓冲区 | |
 | `claimed` | 当 `element_data` 可以被填充时应递增 | |
 
@@ -632,7 +632,7 @@ int mpo_externalize_ifnet_label(struct label *label, char *element_name,
 | 参数 | 说明 | 加锁 |
 | :---: | :---: | :---: |
 | `label` | 要外部化的标签 | |
-| `element_name` | 应被外部化的标签所属策略的名称 | |
+| `element_name` | 要外部化其标签的策略名称 | |
 | `sb` | 用于填充标签文本表示的字符串缓冲区 | |
 | `claimed` | 当 `element_data` 可以被填充时应递增 | |
 
@@ -648,7 +648,7 @@ int mpo_externalize_pipe_label(struct label *label, char *element_name,
 | 参数 | 说明 | 加锁 |
 | :---: | :---: | :---: |
 | `label` | 要外部化的标签 | |
-| `element_name` | 应被外部化的标签所属策略的名称 | |
+| `element_name` | 要外部化其标签的策略名称 | |
 | `sb` | 用于填充标签文本表示的字符串缓冲区 | |
 | `claimed` | 当 `element_data` 可以被填充时应递增 | |
 
@@ -664,7 +664,7 @@ int mpo_externalize_socket_label(struct label *label, char *element_name,
 | 参数 | 说明 | 加锁 |
 | :---: | :---: | :---: |
 | `label` | 要外部化的标签 | |
-| `element_name` | 应被外部化的标签所属策略的名称 | |
+| `element_name` | 要外部化其标签的策略名称 | |
 | `sb` | 用于填充标签文本表示的字符串缓冲区 | |
 | `claimed` | 当 `element_data` 可以被填充时应递增 | |
 
@@ -680,7 +680,7 @@ int mpo_externalize_socket_peer_label(struct label *label, char *element_name,
 | 参数 | 说明 | 加锁 |
 | :---: | :---: | :---: |
 | `label` | 要外部化的标签 | |
-| `element_name` | 应被外部化的标签所属策略的名称 | |
+| `element_name` | 要外部化其标签的策略名称 | |
 | `sb` | 用于填充标签文本表示的字符串缓冲区 | |
 | `claimed` | 当 `element_data` 可以被填充时应递增 | |
 
@@ -696,7 +696,7 @@ int mpo_externalize_vnode_label(struct label *label, char *element_name,
 | 参数 | 说明 | 加锁 |
 | :---: | :---: | :---: |
 | `label` | 要外部化的标签 | |
-| `element_name` | 应被外部化的标签所属策略的名称 | |
+| `element_name` | 要外部化其标签的策略名称 | |
 | `sb` | 用于填充标签文本表示的字符串缓冲区 | |
 | `claimed` | 当 `element_data` 可以被填充时应递增 | |
 
@@ -712,7 +712,7 @@ int mpo_internalize_cred_label(struct label *label, char *element_name,
 | 参数 | 说明 | 加锁 |
 | :---: | :---: | :---: |
 | `label` | 要填充的标签 | |
-| `element_name` | 应被内部化的标签所属策略的名称 | |
+| `element_name` | 要内部化其标签的策略名称 | |
 | `element_data` | 要内部化的文本数据 | |
 | `claimed` | 当数据可以成功内部化时应递增 | |
 
@@ -728,7 +728,7 @@ int mpo_internalize_ifnet_label(struct label *label, char *element_name,
 | 参数 | 说明 | 加锁 |
 | :---: | :---: | :---: |
 | `label` | 要填充的标签 | |
-| `element_name` | 应被内部化的标签所属策略的名称 | |
+| `element_name` | 要内部化其标签的策略名称 | |
 | `element_data` | 要内部化的文本数据 | |
 | `claimed` | 当数据可以成功内部化时应递增 | |
 
@@ -744,7 +744,7 @@ int mpo_internalize_pipe_label(struct label *label, char *element_name,
 | 参数 | 说明 | 加锁 |
 | :---: | :---: | :---: |
 | `label` | 要填充的标签 | |
-| `element_name` | 应被内部化的标签所属策略的名称 | |
+| `element_name` | 要内部化其标签的策略名称 | |
 | `element_data` | 要内部化的文本数据 | |
 | `claimed` | 当数据可以成功内部化时应递增 | |
 
@@ -760,7 +760,7 @@ int mpo_internalize_socket_label(struct label *label, char *element_name,
 | 参数 | 说明 | 加锁 |
 | :---: | :---: | :---: |
 | `label` | 要填充的标签 | |
-| `element_name` | 应被内部化的标签所属策略的名称 | |
+| `element_name` | 要内部化其标签的策略名称 | |
 | `element_data` | 要内部化的文本数据 | |
 | `claimed` | 当数据可以成功内部化时应递增 | |
 
@@ -776,7 +776,7 @@ int mpo_internalize_vnode_label(struct label *label, char *element_name,
 | 参数 | 说明 | 加锁 |
 | :---: | :---: | :---: |
 | `label` | 要填充的标签 | |
-| `element_name` | 应被内部化的标签所属策略的名称 | |
+| `element_name` | 要内部化其标签的策略名称 | |
 | `element_data` | 要内部化的文本数据 | |
 | `claimed` | 当数据可以成功内部化时应递增 | |
 
