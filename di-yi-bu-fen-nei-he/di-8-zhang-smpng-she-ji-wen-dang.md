@@ -61,7 +61,7 @@ FreeBSD 中目前的中断线程称为重量级中断线程。这样称呼是因
 
 实现完全的内核抢占非常直接：当你把线程放到运行队列上来安排它执行时，检查它的优先级是否高于当前执行的线程。如果是，就发起上下文切换到该线程。
 
-虽然发生抢占时锁可以保护大多数数据，但并非内核的所有部分都抢占安全。例如，如果持有自旋互斥锁的线程被抢占，而新线程试图获取同一把自旋互斥锁，新线程可能永远自旋，因为被中断的线程可能永远得不到执行机会。此外，某些代码（例如 Alpha 上 `exec` 期间为进程分配地址空间号的代码）支持实际的上下文切换代码，因此不能被抢占。对这些代码段通过使用临界区来禁用抢占。
+虽然发生抢占时锁可以保护大多数数据，但并非内核的所有部分都抢占安全。例如，如果持有自旋互斥锁的线程被抢占，而新线程试图获取同一把自旋互斥锁，新线程可能永远自旋，因为被中断的线程可能永远得不到执行机会。此外，某些代码（例如 Alpha 上 `exec` 期间为进程分配地址空间号的代码）支持实际的上下文切换代码，因此不能被抢占。这些代码段通过使用临界区来禁用抢占。
 
 #### 8.3.2.2. 临界区
 
@@ -91,7 +91,7 @@ FreeBSD 中目前的中断线程称为重量级中断线程。这样称呼是因
 
 ### 8.3.4. Callout
 
-`timeout` 内核设施允许内核服务注册函数，作为 `softclock` 软件中断的一部分执行。事件按所需的时钟滴答数安排，对使用者提供的函数的回调将在大致正确的时间发生。
+`timeout` 内核设施允许内核服务注册函数，作为 `softclock` 软件中断的一部分执行。事件按所需的时钟滴答数调度；到达大致正确的时间时，将回调使用者提供的函数。
 
 待处理的超时事件的全局列表由全局自旋互斥锁 `callout_lock` 保护；对该超时列表的所有访问都必须在持有此互斥锁的情况下进行。`softclock` 被唤醒时，会扫描待处理超时列表，找出应当触发的项。为避免锁顺序反转，`softclock` 线程在调用提供的 `timeout` 回调函数时会释放 `callout_lock` 互斥锁。如果注册时未设置 `CALLOUT_MPSAFE` 标志，则在调用 callout 之前会获取 Giant，调用完成后再释放。之后会重新获取 `callout_lock` 互斥锁再继续。`softclock` 代码会小心地在释放互斥锁期间保持列表处于一致状态。如果启用了 `DIAGNOSTIC`，则会测量执行每个函数所花的时间，如果超过阈值就产生警告。
 
@@ -131,7 +131,7 @@ TrustedBSD MAC 框架以 `struct label` 的形式在各种内核对象中维护�
 
 ### 8.4.6. Newbus 设备树
 
-newbus 系统将有一把 sx 锁。读方持有共享（读）锁（[sx_slock(9)](https://man.freebsd.org/cgi/man.cgi?query=sx_slock&sektion=9&format=html)），写方持有独占（写）锁（[sx_xlock(9)](https://man.freebsd.org/cgi/man.cgi?query=sx_xlock&sektion=9&format=html)）。内部函数完全不加锁。外部可见的函数按需加锁。那些无论竞态输赢都无关紧要的项不会加锁，因为它们往往到处被读取（例如 [device_get_softc(9)](https://man.freebsd.org/cgi/man.cgi?query=device_get_softc&sektion=9&format=html)）。newbus 数据结构的改动相对较少，因此一把锁应足够，且不会带来性能损失。
+newbus 系统将有一把 sx 锁。读者持有共享（读）锁（[sx_slock(9)](https://man.freebsd.org/cgi/man.cgi?query=sx_slock&sektion=9&format=html)），写者持有独占（写）锁（[sx_xlock(9)](https://man.freebsd.org/cgi/man.cgi?query=sx_xlock&sektion=9&format=html)）。内部函数完全不加锁。外部可见的函数按需加锁。那些无论竞态输赢都无关紧要的项不会加锁，因为它们往往到处被读取（例如 [device_get_softc(9)](https://man.freebsd.org/cgi/man.cgi?query=device_get_softc&sektion=9&format=html)）。newbus 数据结构的改动相对较少，因此一把锁应足够，且不会带来性能损失。
 
 ### 8.4.7. 管道
 
@@ -202,7 +202,7 @@ taskqueue 的接口有两把与之关联的基本锁，用于保护相关的共�
 
 ### 8.5.3. 互斥锁实现的细节
 
-* 我们是否应要求互斥锁已被持有才能调用 mtx_destroy()，因为否则无法安全断言它没有被其他任何人持有？
+* 既然无法安全断言互斥锁未被他人持有，是否应要求调用 `mtx_destroy()` 时必须持有该互斥锁？
 
 #### 8.5.3.1. 自旋互斥锁
 

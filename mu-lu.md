@@ -1,4 +1,4 @@
-# 目录
+# Table of contents
 
 * [FreeBSD 架构手册](README.md)
 * [编辑日志](bian-ji-ri-zhi.md)

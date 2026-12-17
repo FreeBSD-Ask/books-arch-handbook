@@ -60,7 +60,7 @@ void foo_arg(void *vdata)
 SYSINIT(bar, SI_SUB_FOO, SI_ORDER_FOO, foo_arg, &foo_voodoo);
 ```
 
-注意，`SI_SUB_FOO` 和 `SI_ORDER_FOO` 必须位于前面提到的 `sysinit_sub_id` 和 `sysinit_elem_order` 枚举中。可以使用现有的值，也可以向枚举中添加自己的值。你还可以通过算术运算微调 SYSINIT 的运行顺序。下面的示例展示了一个需要在处理内核参数调优的 SYSINIT 之前尽早运行的 SYSINIT。
+注意，`SI_SUB_FOO` 和 `SI_ORDER_FOO` 必须位于前面提到的 `sysinit_sub_id` 和 `sysinit_elem_order` 枚举中。可以使用现有的值，也可以向枚举中添加自己的值。你还可以通过算术运算微调 SYSINIT 的运行顺序。下面的示例展示了一个必须刚好在内核参数调优的 SYSINIT 之前运行的 SYSINIT。
 
 **调整 `SYSINIT()` 顺序的示例**
 
